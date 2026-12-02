@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101b19"><title>DAIFUGO ONLINE</title>
+<style>
+:root{--bg:#0b1412;--p:#172923;--p2:#203a30;--gold:#e7c77a;--muted:#a5b8ae;--line:#355448;--red:#e77979}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#244638,#0b1412 65%);color:#f4f0e5;font-family:system-ui,-apple-system,sans-serif;min-height:100vh}.wrap{max-width:960px;margin:auto;padding:18px 14px 40px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}.brand{font:24px Georgia;color:var(--gold);letter-spacing:.16em}.muted,.small{color:var(--muted);font-size:13px}.panel{background:#172923ed;border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:14px;box-shadow:0 14px 40px #0004}.hidden{display:none!important}h1{font:clamp(34px,7vw,52px)/1.08 Georgia;color:var(--gold);margin:8px 0 12px}h2{font-size:20px;margin:0 0 14px}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.field{width:100%;padding:13px;background:#0c1713;border:1px solid var(--line);border-radius:10px;color:white;margin:7px 0 12px;font:inherit}button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:700;cursor:pointer}.primary{background:linear-gradient(135deg,#f0d58f,#c39b4d);color:#172019}.secondary{background:#315546;color:white}.ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}button:disabled{opacity:.4;cursor:not-allowed}.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.code{font:30px Georgia;letter-spacing:.2em;color:var(--gold);padding:12px 16px;border:1px dashed #9a8050;border-radius:10px;display:inline-block}.seats,.players{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}.seat,.player{padding:12px;background:#0c1713;border:1px solid var(--line);border-radius:11px;min-height:72px}.seat b,.player b{display:block}.table{margin:12px 0;background:radial-gradient(ellipse,#285a43,#123328);border:6px solid #4b3825;border-radius:22px;padding:15px;min-height:190px}.center{min-height:100px;display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap}.player{text-align:center;font-size:13px}.player.active{border-color:var(--gold)}.card{width:47px;height:67px;background:#f7f3e9;color:#18251e;border:2px solid #d6d0c2;border-radius:8px;padding:5px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;font-weight:800;box-shadow:0 3px 6px #0005}.card.red{color:#c43d3d}.card .suit{align-self:center;font-size:20px}.card.selected{transform:translateY(-10px);border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}.cards{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin:16px 0}.notice{padding:11px 13px;background:#0c1713;border:1px solid var(--line);border-radius:10px;font-size:13px;margin:12px 0}.status{font-size:12px;color:var(--gold)}.footer{text-align:center;color:#81968c;font-size:11px;margin-top:20px;line-height:1.6}@media(max-width:620px){.grid{grid-template-columns:1fr}.seats,.players{grid-template-columns:repeat(2,1fr)}.panel{padding:15px}.card{width:41px;height:61px}}
+</style></head>
+<body><div class="wrap">
+<div class="top"><div><div class="brand">DAIFUGO</div><div class="small">ONLINE CARD BATTLE</div></div><div id="connection" class="status">Firebase接続確認中…</div></div>
+<section id="lobby" class="panel"><div class="small">WELCOME TO THE TABLE</div><h1>大富豪を、<br>みんなで。</h1><p class="muted">アカウント登録不要。ニックネームとルームコードで最大4人対戦。</p>
+<div class="grid"><div class="panel"><h2>ルームを作成</h2><label class="small">ニックネーム</label><input id="createName" class="field" maxlength="12" placeholder="名前" value="プレイヤー"><button id="createBtn" class="primary" style="width:100%">ルームを作成</button></div>
+<div class="panel"><h2>ルームに参加</h2><label class="small">ニックネーム</label><input id="joinName" class="field" maxlength="12" placeholder="名前"><label class="small">6桁のルームコード</label><input id="joinCode" class="field" maxlength="6" inputmode="numeric" placeholder="123456"><button id="joinBtn" class="secondary" style="width:100%">ルームに参加</button></div></div>
+<div class="notice" id="lobbyMessage">Firebaseに接続しています。</div></section>
+<section id="room" class="panel hidden"><div class="small">PRIVATE ROOM</div><h2>対戦ルーム</h2><div class="small">友達にこのコードを共有してね</div><p><span id="roomCode" class="code">------</span> <button id="copyBtn" class="ghost">コピー</button></p><div id="seats" class="seats"></div><div id="roomMsg" class="notice"></div><div class="row"><button id="startBtn" class="primary">ゲーム開始</button><button id="leaveBtn" class="ghost">退出</button></div></section>
+<section id="game" class="panel hidden"><div class="top"><div><div class="small">LIVE MATCH</div><h2>大富豪</h2></div><div id="turnStatus" class="status"></div></div><div id="players" class="players"></div><div class="table"><div id="trickInfo" class="small" style="text-align:center">場にカードはありません</div><div id="tableCards" class="center"></div><div id="lastPlayer" class="small" style="text-align:center"></div></div><div id="handLabel" class="small" style="text-align:center">あなたの手札</div><div id="hand" class="cards"></div><div class="row" style="justify-content:center"><button id="playBtn" class="primary">選択したカードを出す</button><button id="passBtn" class="secondary">パス</button></div><div id="gameMsg" class="notice"></div><div class="row"><button id="backBtn" class="ghost">ルームに戻る</button></div></section>
+<div class="footer">DAIFUGO ONLINE · 標準ルール試作版<br>仮想ポイント・現金との交換なし</div></div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, runTransaction, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+const firebaseConfig={apiKey:"AIzaSyDVNvE825PNzf4acAguJwLjoUkYTJw1O1D0",authDomain:"daifug.firebaseapp.com",projectId:"daifug",storageBucket:"daifug.firebasestorage.app",messagingSenderId:"104893175962",appId:"1:104893175962:web:fc8d912685cf6c3188a723"};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+const $=id=>document.getElementById(id);
+let uid=null,roomId=null,roomData=null,unsubscribe=null,selected=new Set(),busy=false,returningToRoom=false;
+
+const show=id=>["lobby","room","game"].forEach(x=>$(x).classList.toggle("hidden",x!==id));
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const say=(id,msg)=>$(id).textContent=msg;
+function makeCode(){return String(Math.floor(100000+Math.random()*900000))}
+function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function deck(){return shuffle(["♠","♥","♦","♣"].flatMap(s=>["3","4","5","6","7","8","9","10","J","Q","K","A","2"].map((r,i)=>({id:s+r,s,r,v:i+3}))))}
+function isHost(){return roomData?.hostUid===uid}
+
+function listen(){
+  if(unsubscribe)unsubscribe();
+  unsubscribe=onSnapshot(doc(db,"rooms",roomId),snap=>{
+    if(!snap.exists()){
+      if(unsubscribe){unsubscribe();unsubscribe=null}
+      roomId=null;roomData=null;selected.clear();returningToRoom=false;
+      show("lobby");
+      say("lobbyMessage","ルームが見つかりません。");
+      return;
+    }
+    roomData=snap.data();
+    if(!roomData.players?.some(p=>p.uid===uid)){
+      if(unsubscribe){unsubscribe();unsubscribe=null}
+      roomId=null;roomData=null;selected.clear();returningToRoom=false;
+      show("lobby");
+      say("lobbyMessage","ルームから退出しました。");
+      return;
+    }
+    if(roomData.status==="playing"||(roomData.status==="finished"&&!returningToRoom)){
+      show("game");
+      renderGame();
+    }else{
+      show("room");
+      renderRoom();
+    }
+  },err=>say("lobbyMessage","同期エラー: "+err.message));
+}
+
+function renderRoom(){
+  if(!roomData)return;
+  $("roomCode").textContent=roomId;
+  $("seats").innerHTML="";
+  for(let i=0;i<4;i++){
+    let p=roomData.players[i],d=document.createElement("div");
+    d.className="seat";
+    d.innerHTML=p?`<b>${esc(p.name)}</b><span class="small">${p.uid===roomData.hostUid?"ホスト":"参加者"}</span>`:`<b>空席 ${i+1}</b><span class="small">参加待ち</span>`;
+    $("seats").append(d);
+  }
+  $("startBtn").disabled=!isHost()||roomData.players.length<2||roomData.status==="playing";
+  $("startBtn").textContent=isHost()?"ゲーム開始":"ホストが開始するのを待っています";
+  say("roomMsg",`${roomData.players.length}/4 人参加中。${isHost()?"2人以上でゲームを開始できます。":"ホストがゲームを開始します。"}`);
+}
+
+function renderGame(){
+  if(!roomData?.game)return;
+  let g=roomData.game,my=g.hands[uid]||[];
+  selected=[...selected].filter(id=>my.some(c=>c.id===id)).reduce((s,id)=>(s.add(id),s),new Set());
+  $("players").innerHTML="";
+  g.order.forEach(id=>{
+    let p=roomData.players.find(x=>x.uid===id);
+    let rank=g.finish?.indexOf(id);
+    let badge=rank>=0?` · ${rank+1}位`:"";
+    let d=document.createElement("div");
+    d.className="player"+(g.turn===id&&!g.finished?" active":"");
+    d.innerHTML=`<b>${esc(p?.name||"プレイヤー")}${badge}</b><span class="small">手札 ${g.hands[id]?.length??0}枚</span>`;
+    $("players").append(d);
+  });
+  $("turnStatus").textContent=g.finished?"ゲーム終了":(roomData.players.find(p=>p.uid===g.turn)?.name||"相手")+" の番";
+  $("trickInfo").textContent=g.trick?.length?`場のカード · ${g.trick.length}枚`:"場にカードはありません";
+  $("tableCards").innerHTML="";
+  (g.trick||[]).forEach(c=>$("tableCards").append(cardEl(c,false)));
+  $("lastPlayer").textContent=g.lastUid?`最後に出した人：${roomData.players.find(p=>p.uid===g.lastUid)?.name||""}`:"";
+  $("hand").innerHTML="";
+  my.forEach(c=>$("hand").append(cardEl(c,true)));
+  $("handLabel").textContent=`あなたの手札 · ${my.length}枚`;
+  $("playBtn").disabled=busy||g.finished||g.turn!==uid;
+  $("passBtn").disabled=busy||g.finished||g.turn!==uid||!g.trick?.length;
+  say("gameMsg",g.finished?"ゲーム終了！「ルームに戻る」で再戦できます。":g.turn===uid?"カードを選んで出すか、パスしてください。":"相手の手番です。");
+}
+
+function cardEl(c,clickable){
+  let b=document.createElement("button");
+  let g=roomData?.game;
+  b.className="card"+(["♥","♦"].includes(c.s)?" red":"")+(selected.has(c.id)?" selected":"");
+  b.innerHTML=`<span>${esc(c.r)}</span><span class="suit">${c.s}</span>`;
+  b.disabled=!clickable||busy||!g||g.turn!==uid||g.finished;
+  if(clickable)b.onclick=()=>{selected.has(c.id)?selected.delete(c.id):selected.add(c.id);renderGame()};
+  return b;
+}
+
+async function createRoom(){
+  if(busy||!uid)return;
+  let name=$("createName").value.trim()||"プレイヤー";
+  busy=true;returningToRoom=false;
+  try{
+    let code;
+    for(let n=0;n<8;n++){
+      code=makeCode();
+      let s=await getDoc(doc(db,"rooms",code));
+      if(!s.exists())break;
+      if(n===7)throw Error("コードを発行できませんでした。再試行してください。");
+    }
+    roomId=code;
+    let p={uid,name:name.slice(0,12),joinedAt:Date.now()};
+    await setDoc(doc(db,"rooms",code),{code,hostUid:uid,players:[p],status:"waiting",createdAt:serverTimestamp(),game:null});
+    listen();
+  }catch(e){alert("ルーム作成失敗: "+e.message)}finally{busy=false}
+}
+
+async function joinRoom(){
+  if(busy||!uid)return;
+  let code=$("joinCode").value.trim(),name=$("joinName").value.trim()||"プレイヤー";
+  if(!/^\d{6}$/.test(code)){alert("6桁のルームコードを入力してください");return}
+  busy=true;returningToRoom=false;
+  try{
+    await runTransaction(db,async tx=>{
+      let ref=doc(db,"rooms",code),s=await tx.get(ref);
+      if(!s.exists())throw Error("ルームが見つかりません");
+      let d=s.data();
+      if(d.status!=="waiting")throw Error("このルームは受付を終了しています");
+      if(d.players.some(p=>p.uid===uid))return;
+      if(d.players.length>=4)throw Error("満室です");
+      tx.update(ref,{players:[...d.players,{uid,name:name.slice(0,12),joinedAt:Date.now()}]});
+    });
+    roomId=code;
+    listen();
+  }catch(e){alert("参加できません: "+e.message)}finally{busy=false}
+}
+
+async function startGame(){
+  if(busy||!isHost()||roomData.players.length<2)return;
+  busy=true;returningToRoom=false;selected.clear();
+  try{
+    let players=roomData.players,deckCards=deck(),hands={};
+    players.forEach((p,i)=>hands[p.uid]=deckCards.slice(i*13,(i+1)*13).sort((a,b)=>a.v-b.v));
+    let starter=players.find(p=>hands[p.uid].some(c=>c.id==="♣3"))?.uid||players[0].uid;
+    await updateDoc(doc(db,"rooms",roomId),{
+      status:"playing",
+      game:{order:players.map(p=>p.uid),hands,turn:starter,trick:[],lastUid:null,passed:[],finish:[],finished:false,updatedAt:Date.now()}
+    });
+  }catch(e){alert("ゲーム開始に失敗しました: "+e.message)}finally{busy=false}
+}
+
+function nextTurn(g,fromUid=g.turn){
+  let i=g.order.indexOf(fromUid);
+  if(i<0)i=0;
+  for(let n=1;n<=g.order.length;n++){
+    let id=g.order[(i+n)%g.order.length];
+    if(!g.finish.includes(id)&&g.hands[id]?.length)return id;
+  }
+  return g.turn;
+}
+
+async function submitMove(kind){
+  if(busy||!roomData?.game||roomData.game.turn!==uid||roomData.game.finished)return;
+  let g=structuredClone(roomData.game),hand=g.hands[uid]||[];
+  g.passed=Array.isArray(g.passed)?[...new Set(g.passed)]:[];
+  g.finish=Array.isArray(g.finish)?[...new Set(g.finish)]:[];
+
+  if(kind==="play"){
+    let cards=hand.filter(c=>selected.has(c.id));
+    if(!cards.length||cards.some(c=>c.v!==cards[0].v)){alert("同じ数字のカードを1枚以上選んでください");return}
+    if(g.trick.length&&(cards.length!==g.trick.length||cards[0].v<=g.trick[0].v)){alert("場と同じ枚数で、より強い数字を出してください");return}
+    g.hands[uid]=hand.filter(c=>!selected.has(c.id));
+    g.trick=cards;
+    g.lastUid=uid;
+    g.passed=[];
+    selected.clear();
+    if(!g.hands[uid].length&&!g.finish.includes(uid))g.finish.push(uid);
+    if(g.finish.length>=g.order.length-1){
+      g.order.forEach(id=>{if(!g.finish.includes(id))g.finish.push(id)});
+      g.finished=true;
+    }
+  }else{
+    if(!g.trick.length)return;
+    if(!g.passed.includes(uid))g.passed.push(uid);
+  }
+
+  if(!g.finished){
+    let active=g.order.filter(id=>!g.finish.includes(id));
+    let activePassed=g.passed.filter(id=>active.includes(id));
+    if(g.trick.length&&active.length>0&&activePassed.length>=active.length-(active.includes(g.lastUid)?1:0)){
+      g.trick=[];
+      g.passed=[];
+      g.turn=active.includes(g.lastUid)?g.lastUid:nextTurn(g,uid);
+    }else{
+      g.turn=nextTurn(g,uid);
+    }
+  }
+
+  g.updatedAt=Date.now();
+  busy=true;
+  renderGame();
+  try{
+    await updateDoc(doc(db,"rooms",roomId),{game:g,status:g.finished?"finished":"playing"});
+  }catch(e){alert("操作を同期できませんでした: "+e.message)}
+  finally{busy=false;renderGame()}
+}
+
+async function backToRoom(){
+  if(busy||!roomId)return;
+  selected.clear();
+  if(isHost()&&roomData?.status==="finished"){
+    busy=true;
+    try{
+      await updateDoc(doc(db,"rooms",roomId),{status:"waiting",game:null});
+      returningToRoom=false;
+    }catch(e){alert("ルーム更新に失敗しました: "+e.message)}
+    finally{busy=false}
+  }else if(roomData?.status==="finished"){
+    returningToRoom=true;
+    show("room");
+    renderRoom();
+  }else{
+    show("room");
+    renderRoom();
+  }
+}
+
+async function leaveRoom(){
+  if(!roomId)return;
+  let targetRoomId=roomId;
+  if(unsubscribe){unsubscribe();unsubscribe=null}
+  roomId=null;roomData=null;selected.clear();returningToRoom=false;
+  show("lobby");
+  try{
+    await runTransaction(db,async tx=>{
+      let ref=doc(db,"rooms",targetRoomId),s=await tx.get(ref);
+      if(!s.exists())return;
+      let d=s.data(),players=d.players.filter(p=>p.uid!==uid);
+      if(!players.length)tx.delete(ref);
+      else tx.update(ref,{players,hostUid:d.hostUid===uid?players[0].uid:d.hostUid});
+    });
+  }catch(e){console.warn(e)}
+}
+
+$("createBtn").onclick=createRoom;
+$("joinBtn").onclick=joinRoom;
+$("startBtn").onclick=startGame;
+$("playBtn").onclick=()=>submitMove("play");
+$("passBtn").onclick=()=>submitMove("pass");
+$("leaveBtn").onclick=leaveRoom;
+$("backBtn").onclick=backToRoom;
+$("copyBtn").onclick=async()=>{
+  try{await navigator.clipboard.writeText(roomId);$("copyBtn").textContent="コピー済み"}
+  catch{alert("ルームコード: "+roomId)}
+};
+
+try{
+  await signInAnonymously(auth);
+  onAuthStateChanged(auth,u=>{
+    if(u){
+      uid=u.uid;
+      $("connection").textContent="Firebase接続済み";
+      say("lobbyMessage","接続しました。ニックネームを入力してルームを作成・参加できます。");
+    }
+  });
+}catch(e){
+  $("connection").textContent="接続エラー";
+  say("lobbyMessage","Firebase設定エラー: "+e.message+"。Authenticationの匿名認証とFirestoreの設定を確認してください。");
+}
+</script></body></html>
